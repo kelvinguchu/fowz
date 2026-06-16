@@ -69,15 +69,29 @@ export interface Config {
   collections: {
     users: User;
     media: Media;
+    categories: Category;
+    'product-collections': ProductCollection;
+    materials: Material;
+    products: Product;
+    'quote-requests': QuoteRequest;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
     'payload-migrations': PayloadMigration;
   };
-  collectionsJoins: {};
+  collectionsJoins: {
+    users: {
+      quoteRequests: 'quote-requests';
+    };
+  };
   collectionsSelect: {
     users: UsersSelect<false> | UsersSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
+    categories: CategoriesSelect<false> | CategoriesSelect<true>;
+    'product-collections': ProductCollectionsSelect<false> | ProductCollectionsSelect<true>;
+    materials: MaterialsSelect<false> | MaterialsSelect<true>;
+    products: ProductsSelect<false> | ProductsSelect<true>;
+    'quote-requests': QuoteRequestsSelect<false> | QuoteRequestsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -123,6 +137,23 @@ export interface UserAuthOperations {
  */
 export interface User {
   id: string;
+  name?: string | null;
+  phone?: string | null;
+  roles: ('admin' | 'editor' | 'customer')[];
+  addresses?:
+    | {
+        label?: string | null;
+        address: string;
+        city?: string | null;
+        country?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  quoteRequests?: {
+    docs?: (string | QuoteRequest)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
   updatedAt: string;
   createdAt: string;
   email: string;
@@ -130,6 +161,8 @@ export interface User {
   resetPasswordExpiration?: string | null;
   salt?: string | null;
   hash?: string | null;
+  _verified?: boolean | null;
+  _verificationToken?: string | null;
   loginAttempts?: number | null;
   lockUntil?: string | null;
   sessions?:
@@ -144,11 +177,114 @@ export interface User {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "quote-requests".
+ */
+export interface QuoteRequest {
+  id: string;
+  customerName: string;
+  email?: string | null;
+  phone: string;
+  customerAccount?: (string | null) | User;
+  deliveryLocation?: {
+    address?: string | null;
+    city?: string | null;
+    country?: string | null;
+  };
+  items?:
+    | {
+        product?: (string | null) | Product;
+        /**
+         * Use this for custom furniture or when no catalog product is selected.
+         */
+        productName?: string | null;
+        quantity: number;
+        customizationNotes?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  message: string;
+  budget?: number | null;
+  timeline?: ('asap' | 'this-month' | 'one-to-three-months' | 'flexible') | null;
+  status: 'new' | 'contacted' | 'quoted' | 'approved' | 'rejected' | 'closed';
+  assignedTo?: (string | null) | User;
+  internalNotes?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "products".
+ */
+export interface Product {
+  id: string;
+  title: string;
+  shortDescription?: string | null;
+  description?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  featuredImage?: (string | null) | Media;
+  gallery?: (string | Media)[] | null;
+  categories: (string | Category)[];
+  collections?: (string | ProductCollection)[] | null;
+  materials?: (string | Material)[] | null;
+  roomTypes?:
+    | ('living-room' | 'bedroom' | 'dining-room' | 'kitchen' | 'office' | 'outdoor' | 'entryway' | 'custom-built-in')[]
+    | null;
+  price: number;
+  salePrice?: number | null;
+  sku: string;
+  stockStatus: 'in-stock' | 'made-to-order' | 'limited-stock' | 'out-of-stock';
+  quantity?: number | null;
+  leadTime?: string | null;
+  dimensions?: {
+    width?: number | null;
+    height?: number | null;
+    depth?: number | null;
+    weight?: number | null;
+    unit?: ('cm' | 'in') | null;
+  };
+  variants?:
+    | {
+        name: string;
+        sku?: string | null;
+        color?: string | null;
+        finish?: (string | null) | Material;
+        priceAdjustment?: number | null;
+        image?: (string | null) | Media;
+        id?: string | null;
+      }[]
+    | null;
+  slug: string;
+  featured?: boolean | null;
+  seo?: {
+    title?: string | null;
+    description?: string | null;
+  };
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "media".
  */
 export interface Media {
   id: string;
   alt: string;
+  _key?: string | null;
+  prefix?: string | null;
   updatedAt: string;
   createdAt: string;
   url?: string | null;
@@ -160,6 +296,100 @@ export interface Media {
   height?: number | null;
   focalX?: number | null;
   focalY?: number | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "categories".
+ */
+export interface Category {
+  id: string;
+  title: string;
+  slug: string;
+  description?: string | null;
+  image?: (string | null) | Media;
+  parent?: (string | null) | Category;
+  featured?: boolean | null;
+  sortOrder?: number | null;
+  seo?: {
+    title?: string | null;
+    description?: string | null;
+  };
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "product-collections".
+ */
+export interface ProductCollection {
+  id: string;
+  title: string;
+  slug: string;
+  description?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  heroImage?: (string | null) | Media;
+  featured?: boolean | null;
+  sortOrder?: number | null;
+  seo?: {
+    title?: string | null;
+    description?: string | null;
+  };
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "materials".
+ */
+export interface Material {
+  id: string;
+  title: string;
+  slug: string;
+  type: 'wood' | 'board' | 'fabric' | 'leather' | 'metal' | 'glass' | 'finish' | 'hardware' | 'other';
+  description?: string | null;
+  /**
+   * Use a hex value such as #59432c when this finish has a color swatch.
+   */
+  swatchColor?: string | null;
+  image?: (string | null) | Media;
+  careInstructions?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  featured?: boolean | null;
+  seo?: {
+    title?: string | null;
+    description?: string | null;
+  };
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -192,6 +422,26 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'media';
         value: string | Media;
+      } | null)
+    | ({
+        relationTo: 'categories';
+        value: string | Category;
+      } | null)
+    | ({
+        relationTo: 'product-collections';
+        value: string | ProductCollection;
+      } | null)
+    | ({
+        relationTo: 'materials';
+        value: string | Material;
+      } | null)
+    | ({
+        relationTo: 'products';
+        value: string | Product;
+      } | null)
+    | ({
+        relationTo: 'quote-requests';
+        value: string | QuoteRequest;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -240,6 +490,19 @@ export interface PayloadMigration {
  * via the `definition` "users_select".
  */
 export interface UsersSelect<T extends boolean = true> {
+  name?: T;
+  phone?: T;
+  roles?: T;
+  addresses?:
+    | T
+    | {
+        label?: T;
+        address?: T;
+        city?: T;
+        country?: T;
+        id?: T;
+      };
+  quoteRequests?: T;
   updatedAt?: T;
   createdAt?: T;
   email?: T;
@@ -247,6 +510,8 @@ export interface UsersSelect<T extends boolean = true> {
   resetPasswordExpiration?: T;
   salt?: T;
   hash?: T;
+  _verified?: T;
+  _verificationToken?: T;
   loginAttempts?: T;
   lockUntil?: T;
   sessions?:
@@ -263,6 +528,8 @@ export interface UsersSelect<T extends boolean = true> {
  */
 export interface MediaSelect<T extends boolean = true> {
   alt?: T;
+  _key?: T;
+  prefix?: T;
   updatedAt?: T;
   createdAt?: T;
   url?: T;
@@ -274,6 +541,158 @@ export interface MediaSelect<T extends boolean = true> {
   height?: T;
   focalX?: T;
   focalY?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "categories_select".
+ */
+export interface CategoriesSelect<T extends boolean = true> {
+  title?: T;
+  slug?: T;
+  description?: T;
+  image?: T;
+  parent?: T;
+  featured?: T;
+  sortOrder?: T;
+  seo?:
+    | T
+    | {
+        title?: T;
+        description?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "product-collections_select".
+ */
+export interface ProductCollectionsSelect<T extends boolean = true> {
+  title?: T;
+  slug?: T;
+  description?: T;
+  heroImage?: T;
+  featured?: T;
+  sortOrder?: T;
+  seo?:
+    | T
+    | {
+        title?: T;
+        description?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "materials_select".
+ */
+export interface MaterialsSelect<T extends boolean = true> {
+  title?: T;
+  slug?: T;
+  type?: T;
+  description?: T;
+  swatchColor?: T;
+  image?: T;
+  careInstructions?: T;
+  featured?: T;
+  seo?:
+    | T
+    | {
+        title?: T;
+        description?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "products_select".
+ */
+export interface ProductsSelect<T extends boolean = true> {
+  title?: T;
+  shortDescription?: T;
+  description?: T;
+  featuredImage?: T;
+  gallery?: T;
+  categories?: T;
+  collections?: T;
+  materials?: T;
+  roomTypes?: T;
+  price?: T;
+  salePrice?: T;
+  sku?: T;
+  stockStatus?: T;
+  quantity?: T;
+  leadTime?: T;
+  dimensions?:
+    | T
+    | {
+        width?: T;
+        height?: T;
+        depth?: T;
+        weight?: T;
+        unit?: T;
+      };
+  variants?:
+    | T
+    | {
+        name?: T;
+        sku?: T;
+        color?: T;
+        finish?: T;
+        priceAdjustment?: T;
+        image?: T;
+        id?: T;
+      };
+  slug?: T;
+  featured?: T;
+  seo?:
+    | T
+    | {
+        title?: T;
+        description?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "quote-requests_select".
+ */
+export interface QuoteRequestsSelect<T extends boolean = true> {
+  customerName?: T;
+  email?: T;
+  phone?: T;
+  customerAccount?: T;
+  deliveryLocation?:
+    | T
+    | {
+        address?: T;
+        city?: T;
+        country?: T;
+      };
+  items?:
+    | T
+    | {
+        product?: T;
+        productName?: T;
+        quantity?: T;
+        customizationNotes?: T;
+        id?: T;
+      };
+  message?: T;
+  budget?: T;
+  timeline?: T;
+  status?: T;
+  assignedTo?: T;
+  internalNotes?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
